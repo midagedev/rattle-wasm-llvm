@@ -80,6 +80,10 @@ There are other unofficial backends, and one of them may suit you better:
 
 This one is for a library that JavaScript calls, with LLVM's optimizations.
 
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Contributions made with coding agents are welcome.
+
 ## Where it comes from
 
 The lowering, `lower/`, began in [punnerud/rattle-macos](https://github.com/punnerud/rattle-macos), Morten Punnerud-Engelstad's port of
