@@ -1,0 +1,72 @@
+# Compiles the tests with Rattle and LLVM, and compares what they do with what Rattle's own interpreter says.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BINARYEN: version_134.a
+      BINARYEN_SHA256: 1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Rattle at 3237c1496bb7566637d2bacf51c67d8c984d4e56, checked against this hash before it is unpacked.
+      - uses: mikamika06/rattleup@42b966a2ca8f69924090d3b66606c5a963564931
+        with:
+          version: 3237c1496
+          sha256: 71fce15c5c67b74e81a5236d9e5d1a3018adb6ad7244cd82bafa6cd810b3d78f
+          cache: "true"
+      - name: LLVM 22, with its compiler-rt for wasm64
+        run: |
+          key=/usr/share/keyrings/llvm.asc
+          sudo curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o $key
+          echo "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  $key" | sha256sum -c
+          echo "deb [signed-by=$key] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends clang-22 lld-22 llvm-22 libclang-rt-22-dev-wasm64
+      - name: Binaryen
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN/binaryen-$BINARYEN-x86_64-linux.tar.gz
+          echo "$BINARYEN_SHA256  binaryen-$BINARYEN-x86_64-linux.tar.gz" | sha256sum -c
+          mkdir binaryen && tar xzf binaryen-$BINARYEN-x86_64-linux.tar.gz -C binaryen --strip-components 1
+          {
+            echo "PATH=${RATTLE_HOME:-/opt/rattle}/bin:$RUNNER_TEMP/binaryen/bin:$PATH"
+            echo "RATTLE_LIB=${RATTLE_HOME:-/opt/rattle}/lib"
+            echo "LLVM=/usr/lib/llvm-22/bin"
+            echo "LIB=$RUNNER_TEMP/lib"
+            echo "RATTLE_WASM_HOST=$RUNNER_TEMP/host/host"
+          } >> "$GITHUB_ENV"
+      # Only the tests of whole programs need it: it answers their system calls.
+      - name: The host of rattle-wasm
+        run: |
+          git init -q "$RUNNER_TEMP/host" && cd "$RUNNER_TEMP/host"
+          git fetch -q --depth 1 https://github.com/mikamika06/rattle-wasm 18fbbbdf30a15b12181d257a0abba493e9ff4265
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The library
+        run: time ./library.sh "$LIB"
+      - name: The example
+        run: |
+          time ./compile.sh words.wasm --library words=examples/words/words.rs
+          ls -l words.wasm && gzip -9kc words.wasm | wc -c
+          said=$(node examples/words/words.mjs words.wasm "The cat and the dog and THE 한글, 한글")
+          echo "$said"
+          [ "$said" = $'3 the\n2 and\n2 한글\n1 cat\n1 dog' ]
+      - name: The tests
+        run: |
+          time tests/mir.sh "$RUNNER_TEMP/out"
+          time node tests/check.mjs "$RUNNER_TEMP/out"

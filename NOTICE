@@ -1,0 +1,22 @@
+rattle-wasm-llvm
+Copyright 2026 midagedev
+
+This is not a product of Anthropic or of the Rattle project.
+
+lower/mir2ll.py, lower/mirdec.py and lower/layout.py come from punnerud/rattle-macos
+(https://github.com/punnerud/rattle-macos, Apache-2.0), rattle/tools/variant-b-llvm, by Morten Punnerud-Engelstad, with
+changes by KunPang1 and midagedev. The WebAssembly target, libraries, tables opened at run time and the limits on
+recursion were added by midagedev in the branch wasm/llvm of midagedev/rattle-macos, at commit fbd6a476, from which this
+repository was made. rt.c follows the rt.c of the same folder.
+
+That project is a port of Rattle (https://github.com/anthropics/rattle, Apache-2.0), whose NOTICE says:
+
+    Rattle
+    Copyright 2026 Anthropic PBC
+
+    This product includes software developed at Anthropic PBC.
+
+lower/layout.py is a transcription of the layout rules in Rattle's logic.
+
+A module that build.sh makes contains the parts of Rattle's standard library that it uses, and of LLVM's compiler-rt
+(Apache-2.0 with LLVM exceptions).
