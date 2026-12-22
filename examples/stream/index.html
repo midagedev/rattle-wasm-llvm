@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>A stream, compiled by Rattle to WebAssembly</title>
+<meta name="description" content="Put stones into the water. The simulation is Rust that Anthropic's Rattle compiled, on its way to WebAssembly through LLVM.">
+<meta property="og:title" content="A stream, compiled by Rattle to WebAssembly">
+<meta property="og:description" content="Put stones into the water. The simulation is Rust that Anthropic's Rattle compiled, on its way to WebAssembly through LLVM.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://midagedev.github.io/rattle-wasm-llvm/">
+<meta property="og:image" content="https://midagedev.github.io/rattle-wasm-llvm/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { color-scheme: dark; font: 15px/1.55 system-ui, sans-serif; background: #0b161f; color: #c3cdcd }
+  body { margin: 0 auto; max-width: 1200px; padding: 20px; box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 14px }
+  h1 { font-size: 21px; font-weight: 600; margin: 0; color: #eef3f1 }
+  p { margin: 0; max-width: 68ch; color: #97a6a8 }
+  a { color: #7fd6cc }
+  canvas { width: 100%; border-radius: 10px; cursor: crosshair; touch-action: none; display: block }
+  nav { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px }
+  button, select { font: inherit; background: #15242e; color: inherit; border: 1px solid #2b404c; border-radius: 6px; padding: 4px 11px }
+  button:hover { background: #1c303c }
+  label { display: flex; gap: 6px; align-items: center }
+  output { margin-left: auto; font-variant-numeric: tabular-nums; color: #97a6a8 }
+</style>
+<h1>A stream, compiled by Rattle to WebAssembly</h1>
+<canvas id="water" aria-label="Water that flows around round stones, coloured by the way it turns"></canvas>
+<nav>
+  <button id="again">Start again</button>
+  <button id="clear">No stones</button>
+  <label><input id="away" type="checkbox"> Take stones away</label>
+  <label>Compiled by <select id="compiler"><option value="rattle">Rattle and LLVM<option value="rustc">rustc</select></label>
+  <output id="speed"></output>
+</nav>
+<p>Click or drag to put stones into the water. The colours show which way it turns. This is
+  <a href="https://github.com/midagedev/rattle-wasm-llvm/blob/main/examples/stream/flow.rs">ordinary Rust</a> without a dependency,
+  compiled by <a href="https://github.com/anthropics/rattle">Rattle</a>, and from there to WebAssembly by
+  <a href="https://github.com/midagedev/rattle-wasm-llvm">rattle-wasm-llvm</a>, which is unofficial. Both compilers' modules draw the
+  same picture, to the last bit.</p>
+<script type="module" src="page.mjs"></script>
+</html>

@@ -1,14 +1,25 @@
 # rattle-wasm-llvm
 
+[![ci](https://github.com/midagedev/rattle-wasm-llvm/actions/workflows/ci.yml/badge.svg)](https://github.com/midagedev/rattle-wasm-llvm/actions/workflows/ci.yml)
+[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-2b7a78)](LICENSE)
+
+[**Put stones into the water**](https://midagedev.github.io/rattle-wasm-llvm/) · [Use](#use) · [How well it works](#how-well-it-works) · [Others](#others)
+
+[![Water flows around stones and swirls behind them, in teal and amber](https://raw.githubusercontent.com/midagedev/rattle-wasm-llvm/media/stream.webp)](https://midagedev.github.io/rattle-wasm-llvm/)
+
 WebAssembly from [Rattle](https://github.com/anthropics/rattle), through LLVM. Rattle has no WebAssembly target; this takes the MIR
 that `rattle mir` writes, lowers it to LLVM IR, and lets LLVM and Binaryen do the rest. The result is an ordinary 32-bit module
-that browsers and Node load.
+that browsers and Node load. The [water](examples/stream) above is such a module.
 
 Unofficial, not affiliated with Anthropic, and not proved: nothing shows that the module does what the MIR says, except the tests
 below. It works with Rattle at `3237c1496`; the MIR's format can change with any other commit.
 
 It was written for [yeoul](https://github.com/midagedev/yeoul), the terminal engine that
 [gadak](https://github.com/midagedev/gadak) ships.
+
+```text
+your crate ──rattle mir──▶ MIR ──lower/──▶ LLVM IR ──opt, llc, wasm-ld──▶ wasm64 ──wasm-opt──▶ out.wasm (32-bit)
+```
 
 ## Use
 
@@ -64,6 +75,8 @@ ordinary 32-bit one, by dropping the high half of an address at each load and st
 
 - **Tests.** CI compiles each program in [`tests/programs`](tests/programs), runs it, and compares its output and how it ended with
   what Rattle's own interpreter says. Then it calls a library from JavaScript.
+- **The water.** CI compiles [`examples/stream`](examples/stream), a simulation in `f32`, with Rattle and with `rustc`, and both have to
+  draw the same pictures to the last bit.
 - **A larger check.** yeoul compiles from the same source with `rustc`. Its CI runs both modules on 300 random inputs, the inputs of its
   benchmark and 3,000 random programs of calls, and compares the whole state. They have not differed.
 - **Speed.** For that engine, in Node 24 on an Apple M4 Pro, Rattle's module takes 1.22 times as long as `rustc`'s (the geometric mean of

@@ -66,7 +66,38 @@ jobs:
           said=$(node examples/words/words.mjs words.wasm "The cat and the dog and THE 한글, 한글")
           echo "$said"
           [ "$said" = $'3 the\n2 and\n2 한글\n1 cat\n1 dog' ]
+      # Both modules compute the same water, compared to the last bit.
+      - name: The stream
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cd examples/stream
+          INLINE=1500 ../../compile.sh stream-rattle.wasm --library stream=stream.rs
+          rustc --edition 2024 -C opt-level=3 -C panic=abort -C strip=debuginfo --crate-type cdylib \
+            --target wasm32-unknown-unknown rustc.rs -o stream-rustc.wasm
+          ls -l *.wasm
+          node compare.mjs stream-rattle.wasm stream-rustc.wasm
+          mkdir "$RUNNER_TEMP/site"
+          cp index.html page.mjs stream.mjs ../../module.mjs ../../docs/card.png *.wasm "$RUNNER_TEMP/site/"
+          sed -i "s#'../../module.mjs'#'./module.mjs'#" "$RUNNER_TEMP/site/stream.mjs"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/site
       - name: The tests
         run: |
           time tests/mir.sh "$RUNNER_TEMP/out"
           time node tests/check.mjs "$RUNNER_TEMP/out"
+  # https://midagedev.github.io/rattle-wasm-llvm/
+  page:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
