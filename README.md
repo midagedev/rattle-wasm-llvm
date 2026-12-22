@@ -4,8 +4,8 @@ WebAssembly from [Rattle](https://github.com/anthropics/rattle), through LLVM. R
 that `rattle mir` writes, lowers it to LLVM IR, and lets LLVM and Binaryen do the rest. The result is an ordinary 32-bit module
 that browsers and Node load.
 
-Unofficial, and not proved: Rattle's checks of your source still hold, but no proof covers the module. Pinned to Rattle at
-`3237c1496`; the MIR's format can change with any other commit.
+Unofficial, not affiliated with Anthropic, and not proved: nothing shows that the module does what the MIR says, except the tests
+below. It works with Rattle at `3237c1496`; the MIR's format can change with any other commit.
 
 It was written for [yeoul](https://github.com/midagedev/yeoul), the terminal engine that
 [gadak](https://github.com/midagedev/gadak) ships.
@@ -71,10 +71,14 @@ ordinary 32-bit one, by dropping the high half of an address at each load and st
 
 ## Others
 
-There are several unofficial backends. [mikamika06/rattle-wasm](https://github.com/mikamika06/rattle-wasm) needs neither LLVM nor
-Binaryen, and runs whole programs in a page. [by77er/rattle-wasm](https://github.com/by77er/rattle-wasm) comes with a proof. This one is
-for a library that has to be fast. For yeoul, the module from mikamika06's v0.1.0 was 8 to 10 times slower than a native build; that
-project may have changed since.
+There are other unofficial backends, and one of them may suit you better:
+
+- [mikamika06/rattle-wasm](https://github.com/mikamika06/rattle-wasm) runs whole programs in a page, with threads, coroutines and
+  files, needs no LLVM, and is checked against many more of Rattle's own tests.
+- [by77er/rattle-wasm](https://github.com/by77er/rattle-wasm) comes with a proof.
+- [RattleNative/rattle-wasm](https://github.com/RattleNative/rattle-wasm) is made for Cloudflare Workers.
+
+This one is for a library that JavaScript calls, with LLVM's optimizations.
 
 ## Where it comes from
 

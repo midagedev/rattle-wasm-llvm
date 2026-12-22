@@ -5,8 +5,9 @@
 // ended with the interpreter's. Then it calls the library's functions. Needs what build.sh and run.mjs need, and LIB,
 // the folder that library.sh wrote.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, RattleError } from '../module.mjs';
@@ -29,14 +30,26 @@ async function test(name, body) {
 
 function build(name, ...options) {
   const wasm = join(out, `${name}.wasm`);
-  const made = spawnSync(tool('build.sh'), [wasm, ...options, ...crates, join(out, `${name}.rtm`)], { encoding: 'utf8' });
-  return { wasm, status: made.status, errors: made.stderr };
+  rmSync(wasm, { force: true });
+  const made = spawn(tool('build.sh'), [wasm, ...options, ...crates, join(out, `${name}.rtm`)], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let errors = '';
+  made.stderr.setEncoding('utf8').on('data', (text) => { errors += text; });
+  return new Promise((resolve, reject) => {
+    made.on('error', reject).on('close', (status) => resolve({ wasm, status, errors }));
+  });
 }
 
-for (const file of readdirSync(out).filter((it) => it.endsWith('.outcome')).sort()) {
-  const name = file.slice(0, -'.outcome'.length);
+// Everything is built first, a few at a time.
+const programs = readdirSync(out).filter((it) => it.endsWith('.outcome')).map((it) => it.slice(0, -'.outcome'.length)).sort();
+const waiting = [...programs.map((name) => [name]), ['library', '--library'], ['library_refused', '--library']];
+const built = {};
+await Promise.all(Array.from({ length: availableParallelism() }, async () => {
+  for (let it = waiting.shift(); it; it = waiting.shift()) built[it[0]] = await build(...it);
+}));
+
+for (const name of programs) {
   await test(name, () => {
-    const { wasm, status, errors } = build(name);
+    const { wasm, status, errors } = built[name];
     assert.equal(status, 0, errors);
     const ran = spawnSync(process.execPath, [tool('run.mjs'), wasm], { maxBuffer: 1 << 28 });
     const text = (kind) => readFileSync(join(out, `${name}.${kind}`));
@@ -53,7 +66,7 @@ for (const file of readdirSync(out).filter((it) => it.endsWith('.outcome')).sort
 
 const asked = [];
 const env = { ask(...all) { asked.push(all); return -7; } };
-const { wasm, status, errors } = build('library', '--library');
+const { wasm, status, errors } = built.library;
 assert.equal(status, 0, errors);
 const fresh = () => load(readFileSync(wasm), { env });
 
@@ -120,7 +133,7 @@ await test('library: nothing but the engine\'s memory, and no imports that were 
 });
 
 await test('library: a signature without a meaning is refused', () => {
-  const made = build('library_refused', '--library');
+  const made = built.library_refused;
   assert.notEqual(made.status, 0);
   assert.match(made.errors, /pair/);
   assert.ok(!existsSync(made.wasm));
