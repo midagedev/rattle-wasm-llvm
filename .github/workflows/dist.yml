@@ -1,0 +1,22 @@
+# The archive of Rattle that a release here has, made from upstream's source and a compiler with the known hash.
+name: dist
+on:
+  push:
+    paths: ["dist/**", ".github/workflows/dist.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: time dist/rattle.sh out/rattle-3237c1496-x86_64-linux.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rattle
+          path: out/*.tar.gz
+          compression-level: 0
