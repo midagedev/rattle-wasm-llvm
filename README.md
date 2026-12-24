@@ -23,7 +23,8 @@ your crate ──rattle mir──▶ MIR ──lower/──▶ LLVM IR ──opt
 
 ## Use
 
-You need Rattle for Linux on x86-64, LLVM 20 or later with its compiler-rt for wasm64 (Debian and Ubuntu:
+You need Rattle for Linux on x86-64 ([a release here](https://github.com/midagedev/rattle-wasm-llvm/releases/tag/rattle-3237c1496) has it, and
+[`dist/`](dist) how it was made), LLVM 20 or later with its compiler-rt for wasm64 (Debian and Ubuntu:
 `libclang-rt-22-dev-wasm64` from apt.llvm.org), Binaryen 120 or later, Python 3, bash and git. CI uses LLVM 22 and Binaryen 134, and
 [its workflow](.github/workflows/ci.yml) shows a whole setup.
 
@@ -51,7 +52,7 @@ There are no threads, so the page needs no cross-origin isolation. Without `modu
 `rattle.panic(address, length)`, which must throw, and nothing else unless the crate asks for more.
 
 A program with a `main` compiles too, without `--library`, but makes system calls, which something has to answer. `run.mjs` does it
-in Node with the host of [rattle-wasm](https://github.com/mikamika06/rattle-wasm).
+in Node with the host of rattle-wasm, by mikamika06, whose repository is gone; [a copy](https://github.com/midagedev/rattle-wasm) is left.
 
 `compile.sh` and `build.sh` list their options at the top. `INLINE=1500` gives a faster and larger module than the default 600.
 
@@ -86,7 +87,7 @@ ordinary 32-bit one, by dropping the high half of an address at each load and st
 
 There are other unofficial backends, and one of them may suit you better:
 
-- [mikamika06/rattle-wasm](https://github.com/mikamika06/rattle-wasm) runs whole programs in a page, with threads, coroutines and
+- rattle-wasm by mikamika06, of which [a copy](https://github.com/midagedev/rattle-wasm) is left, runs whole programs in a page, with threads, coroutines and
   files, needs no LLVM, and is checked against many more of Rattle's own tests.
 - [by77er/rattle-wasm](https://github.com/by77er/rattle-wasm) comes with a proof.
 - [RattleNative/rattle-wasm](https://github.com/RattleNative/rattle-wasm) is made for Cloudflare Workers.

@@ -3,7 +3,7 @@
 //
 // node run.mjs [--file NAME=PATH]... [--dir FOLDER]... PROGRAM.wasm [ARGUMENT]...: runs a program that build.sh made.
 //
-// The system calls are answered by rattle-wasm's host (https://github.com/mikamika06/rattle-wasm, Apache-2.0),
+// The system calls are answered by rattle-wasm's host (https://github.com/midagedev/rattle-wasm, Apache-2.0),
 // whose folder is RATTLE_WASM_HOST: the module imports them under the same names.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

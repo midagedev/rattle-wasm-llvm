@@ -21,12 +21,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Rattle at 3237c1496bb7566637d2bacf51c67d8c984d4e56, checked against this hash before it is unpacked.
-      - uses: mikamika06/rattleup@42b966a2ca8f69924090d3b66606c5a963564931
-        with:
-          version: 3237c1496
-          sha256: 71fce15c5c67b74e81a5236d9e5d1a3018adb6ad7244cd82bafa6cd810b3d78f
-          cache: "true"
+      # dist/rattle.sh made this archive, and dist/README.md says what is in it.
+      - name: Rattle
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/midagedev/rattle-wasm-llvm/releases/download/rattle-3237c1496/rattle-3237c1496-x86_64-linux.tar.gz -o rattle.tar.gz
+          echo "e7e6dad7d8a4ef12e2917f84b36c2e97c9a08ac0431539a080a760a063cd9054  rattle.tar.gz" | sha256sum -c
+          tar xzf rattle.tar.gz
+          echo "RATTLE_HOME=$RUNNER_TEMP/rattle" >> "$GITHUB_ENV"
       - name: LLVM 22, with its compiler-rt for wasm64
         run: |
           key=/usr/share/keyrings/llvm.asc
@@ -52,7 +54,7 @@ jobs:
       - name: The host of rattle-wasm
         run: |
           git init -q "$RUNNER_TEMP/host" && cd "$RUNNER_TEMP/host"
-          git fetch -q --depth 1 https://github.com/mikamika06/rattle-wasm 18fbbbdf30a15b12181d257a0abba493e9ff4265
+          git fetch -q --depth 1 https://github.com/midagedev/rattle-wasm 18fbbbdf30a15b12181d257a0abba493e9ff4265
           git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
