@@ -28,11 +28,13 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           from=$GITHUB_WORKSPACE/tests/build
-          rattle-build "$from/main.rs" && [ "$(./main)" = "Hello, Rattle!" ]
+          rattle-build "$from/main.rs"
+          [ "$(./main)" = "Hello, Rattle!" ]
           rattle-build -o hello -O3 "greet=$from/greet.rs" "twice=$from/twice.rs" "$from/hello-world.rs"
           [ "$(./hello)" = "Hello, Rattle! Hello, Rattle!" ]
-          (unset RATTLE_HOME; rattle-build -o again "$from/main.rs") && [ "$(./again)" = "Hello, Rattle!" ]
-          ! rattle-build "$from/main.rs" "$from/hello-world.rs"
+          env -u RATTLE_HOME rattle-build -o again "$from/main.rs"
+          [ "$(./again)" = "Hello, Rattle!" ]
+          if rattle-build "$from/main.rs" "$from/hello-world.rs"; then exit 1; fi
       - name: LLVM 22, with its compiler-rt for wasm64
         run: |
           key=/usr/share/keyrings/llvm.asc
