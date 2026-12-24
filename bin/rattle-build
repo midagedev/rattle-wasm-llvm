@@ -1,0 +1,41 @@
+#!/bin/bash
+# Copyright 2026 midagedev
+# SPDX-License-Identifier: Apache-2.0
+#
+# rattle-build [-o OUT] [OPTION]... [NAME=ROOT]... PROGRAM: compiles a program with Rattle, without Bazel.
+#
+#   rattle-build main.rs                            writes ./main
+#   rattle-build -o app -O3 util=util/lib.rs app.rt the crate `util`, and a program that uses it
+#
+# PROGRAM and each ROOT end in .rs or .rt. A crate may use those before it, and the standard library. Every other word goes
+# to `rattle build` as it is. NO PROOF IS CHECKED: this is `rattle build --unproved`.
+# RATTLE_HOME is the folder of the unpacked release (default: the one that `rattle` is in).
+set -euo pipefail
+usage() { sed -n '5,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+home=${RATTLE_HOME:-}
+if [ -z "$home" ]; then
+  found=$(command -v rattle) || { echo "rattle-build: no rattle in PATH, and RATTLE_HOME is not set" >&2; exit 1; }
+  home=$(dirname "$(readlink -f "$found")")/..
+fi
+library=core,os,access,heap,global,alloc,std
+out= program= options=() crates=() below=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -h | --help) usage ;;
+    -o) [ $# -gt 1 ] || usage; out=$2; shift ;;
+    -*) options+=("$1") ;;
+    *=*.rs | *=*.rt) crates+=("$1$below,$library"); below=",${1%%=*}$below" ;;
+    *.rs | *.rt) [ -z "$program" ] || { echo "rattle-build: two programs, $program and $1; a library is NAME=ROOT" >&2; exit 2; }
+      program=$1 ;;
+    *) options+=("$1") ;;
+  esac
+  shift
+done
+[ -n "$program" ] || usage
+name=$(basename "$program")
+name=${name%.*}
+crate=${name//-/_}
+words=()
+for it in ${library//,/ }; do words+=("$it=$home/lib/$it.rti"); done
+exec "$home/bin/rattle" build --unproved --library-crates "$library" --crate-name "$crate" --output "${out:-./$name}" \
+  ${options[@]+"${options[@]}"} "${words[@]}" ${crates[@]+"${crates[@]}"} "$crate=$program$below,$library"

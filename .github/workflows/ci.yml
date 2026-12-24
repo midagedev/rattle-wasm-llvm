@@ -21,14 +21,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # dist/rattle.sh made this archive, and dist/README.md says what is in it.
+      # The action of this repository, as others use it.
       - name: Rattle
+        uses: ./
+      - name: rattle-build
         run: |
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 https://github.com/midagedev/rattle-wasm-llvm/releases/download/rattle-3237c1496/rattle-3237c1496-x86_64-linux.tar.gz -o rattle.tar.gz
-          echo "e7e6dad7d8a4ef12e2917f84b36c2e97c9a08ac0431539a080a760a063cd9054  rattle.tar.gz" | sha256sum -c
-          tar xzf rattle.tar.gz
-          echo "RATTLE_HOME=$RUNNER_TEMP/rattle" >> "$GITHUB_ENV"
+          from=$GITHUB_WORKSPACE/tests/build
+          rattle-build "$from/main.rs" && [ "$(./main)" = "Hello, Rattle!" ]
+          rattle-build -o hello -O3 "greet=$from/greet.rs" "twice=$from/twice.rs" "$from/hello-world.rs"
+          [ "$(./hello)" = "Hello, Rattle! Hello, Rattle!" ]
+          (unset RATTLE_HOME; rattle-build -o again "$from/main.rs") && [ "$(./again)" = "Hello, Rattle!" ]
+          ! rattle-build "$from/main.rs" "$from/hello-world.rs"
       - name: LLVM 22, with its compiler-rt for wasm64
         run: |
           key=/usr/share/keyrings/llvm.asc

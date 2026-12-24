@@ -1,0 +1,31 @@
+name: Install Rattle (unofficial)
+description: The Rattle compiler and its compiled standard library, checked by hash, and rattle-build. For x86-64 Linux, without Bazel and proofs.
+inputs:
+  url:
+    description: Where to get the archive, if not from the release. It has to be the same file.
+    default: https://github.com/midagedev/rattle-wasm-llvm/releases/download/rattle-3237c1496/rattle-3237c1496-x86_64-linux.tar.gz
+outputs:
+  home:
+    description: The folder with bin/ and lib/, which RATTLE_HOME is too.
+    value: ${{ steps.install.outputs.home }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        SHA256: e7e6dad7d8a4ef12e2917f84b36c2e97c9a08ac0431539a080a760a063cd9054
+        TOOLS: ${{ github.action_path }}/bin
+      run: |
+        [ "$RUNNER_OS-$RUNNER_ARCH" = Linux-X64 ] || { echo "::error::Rattle is only here for x86-64 Linux"; exit 1; }
+        grep -qw avx2 /proc/cpuinfo || { echo "::error::Rattle needs a processor with AVX2"; exit 1; }
+        to=$RUNNER_TEMP/rattle-3237c1496
+        mkdir -p "$to"
+        curl -fsSL --retry 3 "$URL" -o "$to/archive"
+        echo "$SHA256  $to/archive" | sha256sum -c --quiet
+        tar xzf "$to/archive" -C "$to"
+        rm "$to/archive"
+        echo "RATTLE_HOME=$to/rattle" >> "$GITHUB_ENV"
+        echo "home=$to/rattle" >> "$GITHUB_OUTPUT"
+        printf '%s\n' "$to/rattle/bin" "$TOOLS" >> "$GITHUB_PATH"

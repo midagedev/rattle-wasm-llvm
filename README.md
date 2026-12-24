@@ -3,7 +3,7 @@
 [![ci](https://github.com/midagedev/rattle-wasm-llvm/actions/workflows/ci.yml/badge.svg)](https://github.com/midagedev/rattle-wasm-llvm/actions/workflows/ci.yml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-2b7a78)](LICENSE)
 
-[**Put stones into the water**](https://midagedev.github.io/rattle-wasm-llvm/) · [Use](#use) · [How well it works](#how-well-it-works) · [Others](#others)
+[**Put stones into the water**](https://midagedev.github.io/rattle-wasm-llvm/) · [Just Rattle](#just-rattle-without-webassembly) · [Use](#use) · [How well it works](#how-well-it-works) · [Others](#others)
 
 [![Water flows around stones and swirls behind them, in teal and amber](https://raw.githubusercontent.com/midagedev/rattle-wasm-llvm/media/stream.webp)](https://midagedev.github.io/rattle-wasm-llvm/)
 
@@ -20,6 +20,21 @@ It was written for [yeoul](https://github.com/midagedev/yeoul), the terminal eng
 ```text
 your crate ──rattle mir──▶ MIR ──lower/──▶ LLVM IR ──opt, llc, wasm-ld──▶ wasm64 ──wasm-opt──▶ out.wasm (32-bit)
 ```
+
+## Just Rattle, without WebAssembly
+
+This repository also has the compiler itself for x86-64 Linux with AVX2, so that nobody has to bootstrap it for hours. In GitHub Actions:
+
+```yaml
+- uses: midagedev/rattle-wasm-llvm@main # or a commit
+- run: rattle-build main.rs && ./main
+```
+
+Elsewhere, unpack [the release](https://github.com/midagedev/rattle-wasm-llvm/releases/tag/rattle-3237c1496), set `RATTLE_HOME` to its folder, and use
+[`bin/rattle-build`](bin/rattle-build). It takes `.rs` and `.rt`, and crates of your own as `NAME=ROOT` before the program.
+
+The compiler is byte for byte the one that [several people bootstrapped](https://github.com/anthropics/rattle/issues/13). **No proof is checked** by
+`rattle-build`; for proved builds with Bazel see [setup-rattle](https://github.com/CS21B043/setup-rattle), by someone else.
 
 ## Use
 
