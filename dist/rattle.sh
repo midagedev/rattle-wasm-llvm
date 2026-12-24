@@ -40,21 +40,39 @@ cp "$work/upstream/rattle/LICENSE" "$work/upstream/rattle/NOTICE" "$home/"
 cp "$here/README.md" "$home/README.md"
 
 crates=(core os access heap global alloc std)
-names=$(IFS=,; echo "${crates[*]}")
-interfaces=() layouts=() bodies=()
+# The crates that a crate uses, as in upstream's library/*/BUILD.bazel, and all below it, each after those that it uses.
+uses() {
+  case $1 in
+    core) ;;
+    os | global) echo core ;;
+    access) echo core os ;;
+    heap) echo core access os ;;
+    alloc) echo core global ;;
+    std) echo core access alloc global heap os ;;
+  esac
+}
+below() {
+  case $1 in
+    core) ;;
+    heap) echo core os access ;;
+    std) echo core os access global alloc heap ;;
+    *) uses "$1" ;;
+  esac
+}
 cd "$work/upstream/rattle"
 for it in "${crates[@]}"; do
   to=$home/lib/$it
-  one=(--library-crates "$names" --crate-name "$it" --threads "$(nproc)")
+  one=(--library-crates "$it" --crate-name "$it" --threads "$(nproc)")
   root=library/$it/src/lib.rt
-  "$home/bin/rattle" interface "${one[@]}" --output "$to.rti" --codegen-output "$to.rtc" \
-    ${interfaces[@]+"${interfaces[@]}" "${layouts[@]}"} "$root"
-  "$home/bin/rattle" bodies "${one[@]}" --output "$to.rtb" --export-output "$to.rtg" \
-    ${interfaces[@]+"${interfaces[@]}" "${layouts[@]}"} "$root"
+  given=() bodies=()
+  for other in $(uses "$it"); do given+=(--interface "$home/lib/$other.rti"); done
+  for other in $(uses "$it"); do given+=(--codegen-interface "$home/lib/$other.rtc"); done
+  for other in $(below "$it"); do bodies+=("$home/lib/$other.rtb"); done
+  "$home/bin/rattle" interface "${one[@]}" --output "$to.rti" --codegen-output "$to.rtc" ${given[@]+"${given[@]}"} "$root"
+  "$home/bin/rattle" bodies "${one[@]}" --output "$to.rtb" --export-output "$to.rtg" ${given[@]+"${given[@]}"} "$root"
   "$home/bin/rattle" object "${one[@]}" --output "$to.rto" "$to.rtb" ${bodies[@]+"${bodies[@]}"} -O3
   # `rattle build` looks for the code under this name.
   ln -s "$it.rto" "$to.rts"
-  interfaces+=(--interface "$to.rti") layouts+=(--codegen-interface "$to.rtc") bodies+=("$to.rtb")
 done
 
 tar --sort=name --owner=0 --group=0 --numeric-owner --mode=go-w --mtime="$(git -C "$work/upstream" log -1 --format=%cI)" \
