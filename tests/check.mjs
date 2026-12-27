@@ -58,7 +58,9 @@ for (const name of programs) {
     if (outcome.startsWith('returned')) assert.equal(`returned ${ran.status}`, outcome);
     else {
       assert.equal(ran.status, 132, `${ran.status} for ${outcome}`);
-      const message = text('stderr').toString();
+      // The interpreter of some versions of Rattle adds a line of its own.
+      const message = text('stderr').toString().replace(/^error: the program was stopped, since it aborted: .*\n?$/m, '');
+      assert.notEqual(message, '');
       assert.ok(ran.stderr.toString().startsWith(message), `${ran.stderr} instead of ${message}`);
     }
   });

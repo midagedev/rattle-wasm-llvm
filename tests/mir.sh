@@ -17,13 +17,20 @@ for it in "${crates[@]}"; do
 done
 mkdir -p "$out"
 one() {
-  local file=$1 name options
+  local file=$1 name options status=0
   name=$(basename "$file" .rs)
   options=(--library-crates "$names" --crate-name "$name")
   rattle interface "${options[@]}" --output "$out/$name.rti" --codegen-output "$out/$name.rtc" "${given[@]}" "$file"
   rattle mir "${options[@]}" --output "$out/$name.rtm" "${given[@]}" "$file"
   case $name in library*) return ;; esac
-  rattle interpret "${options[@]}" --output "$out/$name.outcome" "${mir[@]}" "$out/$name.rtm" > "$out/$name.stdout" 2> "$out/$name.stderr"
+  rm -f "$out/$name.outcome"
+  rattle interpret "${options[@]}" --output "$out/$name.outcome" "${mir[@]}" "$out/$name.rtm" \
+    > "$out/$name.stdout" 2> "$out/$name.stderr" || status=$?
+  # Some versions of Rattle end with 1 if the program was stopped, others with 0.
+  case $status:$(cat "$out/$name.outcome") in
+    0:* | 1:[!r]*) ;;
+    *) echo "$name: the interpreter ended with $status" >&2; cat "$out/$name.stderr" >&2; return 1 ;;
+  esac
 }
 jobs=()
 for file in "$here"/programs/*.rs "$here"/library*.rs; do
