@@ -83,8 +83,21 @@ jobs:
           said=$(node examples/words/words.mjs words.wasm "The cat and the dog and THE 한글, 한글")
           echo "$said"
           [ "$said" = $'3 the\n2 and\n2 한글\n1 cat\n1 dog' ]
-      - name: The tests
+      - name: The tests, with an interpreter that ends as preview 4's is said to
         run: |
-          time tests/mir.sh "$RUNNER_TEMP/out"
-          node tests/check.mjs "$RUNNER_TEMP/out"; tail -n 3 "$RUNNER_TEMP"/out/panic_*.stderr
-          git checkout -q "HEAD~3" -- tests; tests/mir.sh "$RUNNER_TEMP/old" && node tests/check.mjs "$RUNNER_TEMP/old" | grep -c FAIL || echo "the tests as they were fail"
+          real=$(command -v rattle); mkdir "$RUNNER_TEMP/shim"
+          cat > "$RUNNER_TEMP/shim/rattle" <<END
+          #!/bin/bash
+          "$real" "\$@" || exit
+          [ "\$1" = interpret ] || exit 0
+          while [ "\$1" != --output ]; do shift; done
+          case \$(cat "\$2") in returned*) ;; *) echo "error: the program was stopped, since it aborted: UserAbort" >&2; exit 1 ;; esac
+          END
+          chmod +x "$RUNNER_TEMP/shim/rattle"; export PATH="$RUNNER_TEMP/shim:$PATH"
+          tests/mir.sh "$RUNNER_TEMP/out"; node tests/check.mjs "$RUNNER_TEMP/out"
+          cat "$RUNNER_TEMP/out/panic_add.stderr"
+          git show HEAD~4:tests/check.mjs > tests/old.mjs
+          node tests/old.mjs "$RUNNER_TEMP/out" > old.txt || true
+          echo "the check as it was: $(grep -c ^ok old.txt) ok, $(grep -c ^FAIL old.txt) fail"
+          git show HEAD~4:tests/mir.sh > tests/old.sh
+          if LIB=$LIB bash tests/old.sh "$RUNNER_TEMP/old"; then echo 'mir.sh as it was: ends with 0'; else echo 'mir.sh as it was: fails'; fi
